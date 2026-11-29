@@ -14,7 +14,19 @@ const JWT_SECRET =
 
 if (isProduction && (!JWT_SECRET || JWT_SECRET.length < 16)) {
   throw new Error(
-    'JWT_SECRET must be set to a strong value (>= 16 chars) in production',
+    '[env] JWT_SECRET must be set to a strong value (>= 16 chars) in production. ' +
+    'Add it in your Vercel/Render project environment variables dashboard.',
+  );
+}
+
+const DATABASE_URL_VALUE =
+  process.env.DATABASE_URL ??
+  `postgresql://${process.env.PGUSER ?? 'postgres'}:${process.env.PGPASSWORD ?? 'postgres'}@${process.env.PGHOST ?? 'localhost'}:${asInt(process.env.PGPORT, 5432)}/${process.env.PGDATABASE ?? 'support_tickets'}`;
+
+if (isProduction && !process.env.DATABASE_URL && !process.env.PGHOST) {
+  throw new Error(
+    '[env] DATABASE_URL (or PG* vars) must be set in production. ' +
+    'Add a Postgres connection string in your Vercel/Render environment variables.',
   );
 }
 
@@ -37,9 +49,7 @@ export const config = {
     expiresIn: process.env.JWT_EXPIRES_IN ?? '1d',
   },
   bcryptSaltRounds: asInt(process.env.BCRYPT_SALT_ROUNDS, 10),
-  databaseUrl:
-    process.env.DATABASE_URL ??
-    `postgresql://${process.env.PGUSER ?? 'postgres'}:${process.env.PGPASSWORD ?? 'postgres'}@${process.env.PGHOST ?? 'localhost'}:${asInt(process.env.PGPORT, 5432)}/${process.env.PGDATABASE ?? 'support_tickets'}`,
+  databaseUrl: DATABASE_URL_VALUE,
   pgPoolMax: asInt(process.env.PGPOOL_MAX, 10),
 } as const;
 

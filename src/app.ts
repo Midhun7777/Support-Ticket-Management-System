@@ -41,6 +41,10 @@ export function createApp(deps: AppDeps): Express {
 
   const app = express();
 
+  // Trust the first proxy hop (Vercel, Render, Railway, nginx, etc.)
+  // Required for express-rate-limit to read X-Forwarded-For correctly.
+  app.set('trust proxy', 1);
+
   // Security headers.
   app.use(helmet());
 
