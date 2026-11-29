@@ -82,6 +82,64 @@ docker build -t support-ticket-web ./frontend
 node dist/db/seed.js && node dist/server.js`. On those platforms, frontend is
 best served as static files (VITE_API_URL + CORS).
 
+## Option D — Vercel Services (one project, multiple services)
+
+Repo config is provided in root `vercel.json`. Vercel Services mode defines two
+services in one Vercel project on one domain:
+
+- `app`: Node/Express backend, root `.`, framework `express`, builds `npm run build`, entrypoint `dist/server.js`.
+- `frontend`: React/Vite SPA, root `frontend`, framework `vite`, builds `npm run build`, output `dist`.
+
+Public routing, most-specific first:
+
+1. `/api/(.*)` → `app`
+2. `/api` → `app`
+3. `/(.*)` → `frontend`
+
+`app` is also public on `/api`. `frontend` is public on `/`. Internal service
+traffic uses a caller-declared binding on `frontend`:
+
+```json
+{ "type": "service", "service": "app", "format": "url", "env": "APP_SERVICE_URL" }
+```
+
+Vercel injects `APP_SERVICE_URL`; do not set it yourself. The frontend keeps
+using same-origin `/api` in production; `frontend/vite.config.js` reads
+`APP_SERVICE_URL` (or `APP_URL`/`API_URL`) for local/dev proxying. Bindings
+resolve at runtime in functions, not during builds or middleware. If `app`
+should stay internal only, remove the `/api` rewrite and expose the frontend's
+server-side proxy instead; the current `frontend` Vite service is static.
+
+Still required: `DATABASE_URL`, `JWT_SECRET` (strong, ≥16 chars), `NODE_ENV=production`,
+and `CORS_ORIGIN=https://<your-vercel-app>.vercel.app`. Same-origin `/api`
+usually needs no `VITE_API_URL`. Only set `VITE_API_URL` if calling a separate
+external API; it is inlined by Vite at build time. Local `npm run dev` still
+uses `localhost:5173` + `localhost:4000`; `vercel dev` runs all services and
+injects bindings. Use `vercel dev` (or `npx vercel@latest dev`) to test.
+
+## Option E — Netlify (static frontend SPA)
+
+Netlify here deploys **only the frontend**; host the API separately. Repo
+config is provided in root `netlify.toml`.
+
+Dashboard settings (the `netlify.toml` overrides most):
+
+| Setting | Value |
+|---|---|
+| Base directory | `frontend` (or leave repo root; `netlify.toml` sets `base = "frontend"`) |
+| Build command | `npm ci && npm run build` |
+| Publish directory | `dist` (relative to base; i.e. `frontend/dist` from repo root) |
+| Node version | `22` |
+
+SPA redirect (already in `netlify.toml`): `/* -> /index.html` `200`. Build-time
+env: `VITE_API_URL=https://<your-backend>/api`; backend
+`CORS_ORIGIN=https://<your-site>.netlify.app`. The Netlify **dashboard** URL is
+separate from the deployed site; if `app.netlify.com/...` shows "not found",
+ensure the project exists in your Netlify account and use **Projects → your
+site → Deploys → Trigger deploy** (or **Add new project → Import from Git**).
+A deployed-site 404 means publish directory / SPA redirect is wrong, not the
+dashboard route.
+
 ## After deploying
 
 - `GET /api/health` → `{ success: true, data: { status: "ok" } }`.

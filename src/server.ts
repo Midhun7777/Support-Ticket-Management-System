@@ -10,7 +10,7 @@ async function main(): Promise<void> {
 
   const server = app.listen(config.port, () => {
     // eslint-disable-next-line no-console
-    console.log(`Support Ticket API listening on http://localhost:${config.port} (env=${config.env})`);
+    console.log(`Support Ticket API listening on port ${config.port} (env=${config.env})`);
   });
 
   // Graceful shutdown.
