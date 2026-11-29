@@ -1,0 +1,68 @@
+const TOKEN_KEY = 'sts_token';
+
+export function getToken() {
+  return localStorage.getItem(TOKEN_KEY);
+}
+export function setToken(token) {
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+  else localStorage.removeItem(TOKEN_KEY);
+}
+
+const BASE = import.meta.env.VITE_API_URL || '/api';
+
+async function request(path, { method = 'GET', body, auth = true } = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  const token = getToken();
+  if (auth && token) headers.Authorization = `Bearer ${token}`;
+
+  const res = await fetch(`${BASE}${path}`, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || json.success === false) {
+    const message = json?.error?.message || `Request failed (${res.status})`;
+    throw new Error(message);
+  }
+  return json;
+}
+
+export const api = {
+  register: (data) => request('/auth/register', { method: 'POST', body: data, auth: false }),
+  login: (data) => request('/auth/login', { method: 'POST', body: data, auth: false }),
+  me: () => request('/auth/me'),
+
+  listTickets: (query = {}) => {
+    const qs = new URLSearchParams(query).toString();
+    return request(`/tickets${qs ? `?${qs}` : ''}`);
+  },
+  getTicket: (id) => request(`/tickets/${id}`),
+  createTicket: (data) => request('/tickets', { method: 'POST', body: data }),
+  updateTicket: (id, data) => request(`/tickets/${id}`, { method: 'PATCH', body: data }),
+  deleteTicket: (id) => request(`/tickets/${id}`, { method: 'DELETE' }),
+  listComments: (id) => request(`/tickets/${id}/comments`),
+  addComment: (id, body) => request(`/tickets/${id}/comments`, { method: 'POST', body: { body } }),
+
+  // admin
+  adminListTickets: (query = {}) => {
+    const qs = new URLSearchParams(query).toString();
+    return request(`/admin/tickets${qs ? `?${qs}` : ''}`);
+  },
+  adminUpdateTicket: (id, data) => request(`/admin/tickets/${id}`, { method: 'PATCH', body: data }),
+  adminStats: () => request('/admin/stats'),
+  adminActivity: (query = {}) => {
+    const qs = new URLSearchParams(query).toString();
+    return request(`/admin/activity${qs ? `?${qs}` : ''}`);
+  },
+
+  // notifications
+  notifications: (query = {}) => {
+    const qs = new URLSearchParams(query).toString();
+    return request(`/notifications${qs ? `?${qs}` : ''}`);
+  },
+  unreadCount: () => request('/notifications/unread-count'),
+  markRead: (id) => request(`/notifications/${id}/read`, { method: 'PATCH' }),
+  markAllRead: () => request('/notifications/read-all', { method: 'POST' }),
+};
