@@ -1,5 +1,8 @@
 # Support Ticket Management System
 
+[![CI](https://github.com/Midhun7777/Support-Ticket-Management-System/actions/workflows/ci.yml/badge.svg)](https://github.com/Midhun7777/Support-Ticket-Management-System/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+
 A **Mini Helpdesk**: users register, raise support tickets, track status, and
 comment; administrators manage and resolve every ticket. Built as a clean,
 well-tested **Node.js + Express + TypeScript** backend with **PostgreSQL**, an
@@ -24,6 +27,7 @@ well-tested **Node.js + Express + TypeScript** backend with **PostgreSQL**, an
 - [Authentication & Authorization](#authentication--authorization)
 - [Testing](#testing)
 - [Docker](#docker)
+- [Deployment](#deployment)
 - [Submission Checklist](#submission-checklist)
 
 ---
@@ -206,6 +210,8 @@ See [`.env.example`](./.env.example). Key ones:
 
 Full **OpenAPI 3.0** spec: [`docs/openapi.yaml`](./docs/openapi.yaml).
 (Load in Swagger Editor / Postman.) Base URL `http://localhost:4000`.
+**Postman collection:** [`docs/postman_collection.json`](./docs/postman_collection.json)
+(set `baseUrl`; Login/Register auto-store `token`).
 All `/api/tickets`, `/api/admin`, `/api/notifications` require
 `Authorization: Bearer <JWT>`; `/api/admin/*` requires `role=admin`.
 
@@ -338,22 +344,48 @@ JWT_SECRET=$(openssl rand -hex 32) docker compose up --build
 
 ---
 
+## Deployment
+
+Deploy-ready: Docker, managed PostgreSQL, one required secret (`JWT_SECRET`).
+See [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md) for full steps.
+
+**Simplest (local / VM):**
+```bash
+JWT_SECRET=$(openssl rand -hex 32) docker compose up --build -d
+```
+
+**One-click cloud:** a Render Blueprint is included ([`render.yaml`](./render.yaml)):
+```text
+https://render.com/deploy?repo=https://github.com/Midhun7777/Support-Ticket-Management-System
+```
+Set `CORS_ORIGIN`, `SEED_ADMIN_PASSWORD`, `VITE_API_URL`; redeploy. `Procfile`
+for non-Docker hosts. **CI** runs tests + builds + prod audit on every push
+(`.github/workflows/ci.yml`).
+
+---
+
 ## Submission Checklist
 
 - [x] Complete source (backend + frontend).
 - [x] README: project, setup, tech, implementation decisions.
-- [x] API documentation: `docs/openapi.yaml`.
+- [x] API documentation: `docs/openapi.yaml` + `docs/postman_collection.json`.
 - [x] Database design: `docs/database.md` + `migrations/001_init.sql`.
 - [x] Event handling & action management.
-- [x] Automated tests.
-- [x] Docker support.
-- [ ] **GitHub repository**: `git init` + commit; push to GitHub.
-- [ ] **Live deployment link**: deploy backend (+frontend), run `migrate`+`seed`,
-      set `JWT_SECRET`, `DATABASE_URL`, `CORS_ORIGIN`. See `docker-compose.yml`.
+- [x] Automated tests (83) + CI workflow.
+- [x] Docker support + `.dockerignore`.
+- [x] **GitHub repository**: pushed to
+      [`Midhun7777/Support-Ticket-Management-System`](https://github.com/Midhun7777/Support-Ticket-Management-System).
+- [x] **Deploy-ready**: `docs/DEPLOYMENT.md`, `render.yaml`, `Procfile`,
+      `docker-compose.yml`; migrations + seed run on start.
+- [ ] **Live deployment link**: requires a cloud account + API token (none in
+      this environment). One command once you have one — see Deployment above;
+      then replace this line with your URL. `GET /api/health` should return ok.
 
 ---
 
 ## Notes
-- No live deployment / GitHub remote is created here (no network credentials in
-  this environment); the app is deploy-ready (see Docker + checklist).
+- **Security:** no secrets committed; `.env` git-ignored; `npm audit
+  --omit=dev` clean; security headers + rate limiting + validation; JWT secret
+  enforced in production.
 - Keep `JWT_SECRET` secret; change seeded admin password.
+- MIT licensed (`LICENSE`).

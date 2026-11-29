@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+**/node_modules/
+
+# Build output
+dist/
+build/
+frontend/dist/
+
+# VCS
+.git/
+.gitignore
+.github/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+
+# Backend-only build doesn't need these in the image
+frontend/
+tests/
+docs/
+
+# Docs / meta
+*.md
+Assignment.pdf
+Dockerfile
+docker-compose.yml
+.dockerignore
+Procfile
+render.yaml
