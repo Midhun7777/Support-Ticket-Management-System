@@ -32,3 +32,6 @@ Thumbs.db
 
 # Temp
 *.tmp
+
+# Assignment spec (not part of submission source)
+Assignment.pdf

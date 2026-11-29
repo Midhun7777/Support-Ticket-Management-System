@@ -10,7 +10,7 @@ well-tested **Node.js + Express + TypeScript** backend with **PostgreSQL**, an
 **React** frontend.
 
 > Assignment: *Full Stack Developer – Technical Assignment — "Support Ticket
-> Management System"*. See [`Assignment.pdf`](./Assignment.pdf).
+> Management System"*.
 
 ---
 
