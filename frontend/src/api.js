@@ -24,7 +24,18 @@ async function request(path, { method = 'GET', body, auth = true } = {}) {
   const json = await res.json().catch(() => ({}));
   if (!res.ok || json.success === false) {
     const message = json?.error?.message || `Request failed (${res.status})`;
-    throw new Error(message);
+    const err = new Error(message);
+    err.status = res.status;
+    err.code = json?.error?.code;
+    err.details = json?.error?.details;
+    // Map zod-style `details: [{field,message}]` to `fields: {field: message}`.
+    err.fields = {};
+    if (Array.isArray(json?.error?.details)) {
+      for (const d of json.error.details) {
+        if (d && d.field) err.fields[d.field] = d.message;
+      }
+    }
+    throw err;
   }
   return json;
 }

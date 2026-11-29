@@ -1,4 +1,4 @@
-/* ===========================================================================
+﻿/* ===========================================================================
    Support Ticket System - design system
    Light + dark theme, responsive, accessible.
    =========================================================================== */
@@ -330,3 +330,5 @@ textarea { min-height: 96px; resize: vertical; }
   .toast-viewport { left: 14px; right: 14px; max-width: none; bottom: 14px; }
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
 }
+
+.results-count { margin: 2px 2px 6px; }

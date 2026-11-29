@@ -117,18 +117,19 @@ function AuthScreen({ onAuthed, theme, onToggleTheme }) {
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [error, setError] = useState('');
+  const [fields, setFields] = useState({});
   const [busy, setBusy] = useState(false);
   const toast = useToast();
 
   async function submit(e) {
-    e.preventDefault(); setError(''); setBusy(true);
+    e.preventDefault(); setError(''); setFields({}); setBusy(true);
     try {
       const payload = mode === 'login' ? { email: form.email, password: form.password } : form;
       const r = mode === 'login' ? await api.login(payload) : await api.register(payload);
       setToken(r.data.token);
       onAuthed(r.data.user);
       toast.success(mode === 'login' ? 'Welcome back!' : 'Account created');
-    } catch (err) { setError(err.message); }
+    } catch (err) { setError(err.message); setFields(err.fields || {}); }
     finally { setBusy(false); }
   }
 
@@ -149,14 +150,14 @@ function AuthScreen({ onAuthed, theme, onToggleTheme }) {
         </div>
         <form onSubmit={submit} className="form">
           {mode === 'register' && (
-            <Field label="Name">
+            <Field label="Name" error={fields.name}>
               <div className="input-wrap"><Icon.User size={16} className="input-icon" /><input placeholder="Your name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
             </Field>
           )}
-          <Field label="Email">
+          <Field label="Email" error={fields.email}>
             <div className="input-wrap"><Icon.Mail size={16} className="input-icon" /><input type="email" placeholder="you@example.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required /></div>
           </Field>
-          <Field label="Password" hint={mode === 'register' ? 'Min 8 chars, with uppercase, lowercase & a number.' : undefined}>
+          <Field label="Password" error={fields.password} hint={mode === 'register' ? 'Min 8 chars, with uppercase, lowercase & a number.' : undefined}>
             <div className="input-wrap"><Icon.Lock size={16} className="input-icon" /><input type="password" placeholder="••••••••" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={mode === 'register' ? 8 : 1} /></div>
           </Field>
           {error && <div className="alert alert-error">{error}</div>}
@@ -235,19 +236,20 @@ function TicketsView({ user, toast }) {
 
 function NewTicket({ toast, onCreated }) {
   const [form, setForm] = useState({ title: '', description: '', category: 'general', priority: 'medium' });
+  const [fields, setFields] = useState({});
   const [busy, setBusy] = useState(false);
   async function submit(e) {
-    e.preventDefault(); setBusy(true);
+    e.preventDefault(); setFields({}); setBusy(true);
     try { await api.createTicket(form); toast.success('Ticket created'); onCreated(); }
-    catch (err) { toast.error(err.message); }
+    catch (err) { toast.error(err.message); setFields(err.fields || {}); }
     finally { setBusy(false); }
   }
   return (
     <Card className="form-card">
       <h3>Create ticket</h3>
       <form onSubmit={submit} className="form">
-        <Field label="Title"><input placeholder="Short summary" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required minLength={3} /></Field>
-        <Field label="Description"><textarea placeholder="What's happening? Include steps to reproduce." value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required /></Field>
+        <Field label="Title" error={fields.title}><input placeholder="Short summary" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required minLength={3} /></Field>
+        <Field label="Description" error={fields.description}><textarea placeholder="What's happening? Include steps to reproduce." value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required /></Field>
         <div className="two-col">
           <Field label="Category"><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>{CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}</select></Field>
           <Field label="Priority"><select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}>{PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}</select></Field>
@@ -329,19 +331,25 @@ function TicketDetail({ id, user, toast, onBack }) {
 // ---------------------------------------------------------------------------
 // Admin
 // ---------------------------------------------------------------------------
+const SORT_FIELDS = ['createdAt', 'updatedAt', 'priority', 'status', 'title'];
+const DEFAULT_FILTERS = { status: '', priority: '', search: '', category: '', sortBy: 'createdAt', sortOrder: 'desc' };
+
 function AdminView({ toast, onChange }) {
   const [tickets, setTickets] = useState([]);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState({ status: '', priority: '', search: '' });
+  const [total, setTotal] = useState(0);
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
 
   const load = useCallback(() => {
     setLoading(true);
-    const q = { limit: 200 };
+    const q = { limit: 100, sortBy: filters.sortBy, sortOrder: filters.sortOrder };
     if (filters.status) q.status = filters.status;
     if (filters.priority) q.priority = filters.priority;
+    if (filters.category) q.category = filters.category;
     if (filters.search) q.search = filters.search;
-    api.adminListTickets(q).then((r) => setTickets(r.data)).catch((e) => toast.error(e.message)).finally(() => setLoading(false));
+    api.adminListTickets(q).then((r) => { setTickets(r.data); setTotal(r.pagination?.total ?? r.data.length); })
+      .catch((e) => toast.error(e.message)).finally(() => setLoading(false));
     api.adminStats().then((r) => setStats(r.data)).catch(() => {});
   }, [filters, toast]);
 
@@ -351,6 +359,10 @@ function AdminView({ toast, onChange }) {
     try { await api.adminUpdateTicket(id, data); toast.success('Ticket updated'); load(); onChange(); }
     catch (err) { toast.error(err.message); }
   }
+
+  const set = (key, value) => setFilters((f) => ({ ...f, [key]: value }));
+  const hasFilters = filters.status || filters.priority || filters.category || filters.search;
+  const clearFilters = () => setFilters({ ...DEFAULT_FILTERS });
 
   return (
     <section className="page">
@@ -368,14 +380,26 @@ function AdminView({ toast, onChange }) {
       )}
 
       <Card className="toolbar-card">
-        <div className="input-wrap grow"><Icon.Search size={16} className="input-icon" /><input placeholder="Search…" value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} /></div>
-        <select className="select" value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })}>
+        <div className="input-wrap grow"><Icon.Search size={16} className="input-icon" /><input placeholder="Search…" value={filters.search} onChange={(e) => set('search', e.target.value)} /></div>
+        <select className="select" value={filters.status} onChange={(e) => set('status', e.target.value)} aria-label="Filter by status">
           <option value="">All statuses</option>{STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
         </select>
-        <select className="select" value={filters.priority} onChange={(e) => setFilters({ ...filters, priority: e.target.value })}>
+        <select className="select" value={filters.priority} onChange={(e) => set('priority', e.target.value)} aria-label="Filter by priority">
           <option value="">All priorities</option>{PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
         </select>
+        <select className="select" value={filters.category} onChange={(e) => set('category', e.target.value)} aria-label="Filter by category">
+          <option value="">All categories</option>{CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <select className="select" value={filters.sortBy} onChange={(e) => set('sortBy', e.target.value)} aria-label="Sort by">
+          {SORT_FIELDS.map((s) => <option key={s} value={s}>sort: {s}</option>)}
+        </select>
+        <select className="select" value={filters.sortOrder} onChange={(e) => set('sortOrder', e.target.value)} aria-label="Sort order">
+          <option value="desc">desc</option><option value="asc">asc</option>
+        </select>
+        {hasFilters && <Button variant="ghost" size="sm" onClick={clearFilters}>Clear filters</Button>}
       </Card>
+
+      <p className="muted small results-count">{total} {total === 1 ? 'ticket' : 'tickets'}{hasFilters ? ' matching current filters' : ''}</p>
 
       {loading ? <Spinner /> : tickets.length ? (
         <div className="table-wrap">

@@ -62,18 +62,27 @@ export const adminUpdateTicketSchema = z
 export const sortFieldSchema = z.enum(['createdAt', 'updatedAt', 'priority', 'status', 'title']);
 export const sortOrderSchema = z.enum(['asc', 'desc']);
 
+/**
+ * Treat blank query params (`?status=`, `?search=`, `?createdBy=`) as
+ * "not provided" instead of a validation error, so filtering is forgiving.
+ */
+const emptyToUndefined = (value: unknown): unknown =>
+  value === null || value === undefined || value === '' ? undefined : value;
+
+const optionalEnum = <T extends z.ZodTypeAny>(schema: T) => z.preprocess(emptyToUndefined, schema.optional());
+
 export const ticketQuerySchema = z.object({
-  status: ticketStatusSchema.optional(),
-  priority: ticketPrioritySchema.optional(),
-  category: ticketCategorySchema.optional(),
-  createdBy: z.string().uuid().optional(),
-  assignedTo: z.string().uuid().optional(),
-  search: z.string().trim().max(200).optional(),
-  q: z.string().trim().max(200).optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
-  sortBy: sortFieldSchema.default('createdAt'),
-  sortOrder: sortOrderSchema.default('desc'),
+  status: optionalEnum(ticketStatusSchema),
+  priority: optionalEnum(ticketPrioritySchema),
+  category: optionalEnum(ticketCategorySchema),
+  createdBy: z.preprocess(emptyToUndefined, z.string().uuid().optional()),
+  assignedTo: z.preprocess(emptyToUndefined, z.string().uuid().optional()),
+  search: z.preprocess(emptyToUndefined, z.string().trim().max(200).optional()),
+  q: z.preprocess(emptyToUndefined, z.string().trim().max(200).optional()),
+  page: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).default(1)),
+  limit: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(100).default(20)),
+  sortBy: z.preprocess(emptyToUndefined, sortFieldSchema.default('createdAt')),
+  sortOrder: z.preprocess(emptyToUndefined, sortOrderSchema.default('desc')),
 });
 
 // ---------------------------------------------------------------------------
@@ -89,8 +98,8 @@ export const createCommentSchema = z.object({
 // ---------------------------------------------------------------------------
 
 export const paginationSchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  page: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).default(1)),
+  limit: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(100).default(20)),
 });
 
 // ---------------------------------------------------------------------------
