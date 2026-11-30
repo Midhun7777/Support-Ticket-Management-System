@@ -12,22 +12,24 @@ const isProduction = NODE_ENV === 'production';
 const JWT_SECRET =
   process.env.JWT_SECRET ?? (isProduction ? '' : 'dev-secret-change-me');
 
-if (isProduction && (!JWT_SECRET || JWT_SECRET.length < 16)) {
-  throw new Error(
-    '[env] JWT_SECRET must be set to a strong value (>= 16 chars) in production. ' +
-    'Add it in your Vercel/Render project environment variables dashboard.',
-  );
-}
-
 const DATABASE_URL_VALUE =
   process.env.DATABASE_URL ??
   `postgresql://${process.env.PGUSER ?? 'postgres'}:${process.env.PGPASSWORD ?? 'postgres'}@${process.env.PGHOST ?? 'localhost'}:${asInt(process.env.PGPORT, 5432)}/${process.env.PGDATABASE ?? 'support_tickets'}`;
 
-if (isProduction && !process.env.DATABASE_URL && !process.env.PGHOST) {
-  throw new Error(
-    '[env] DATABASE_URL (or PG* vars) must be set in production. ' +
-    'Add a Postgres connection string in your Vercel/Render environment variables.',
-  );
+if (isProduction) {
+  const missing: string[] = [];
+  if (!JWT_SECRET || JWT_SECRET.length < 16) {
+    missing.push('JWT_SECRET (strong random string, >= 16 chars)');
+  }
+  if (!process.env.DATABASE_URL && !process.env.PGHOST) {
+    missing.push('DATABASE_URL (PostgreSQL connection string)');
+  }
+  if (missing.length > 0) {
+    throw new Error(
+      `[env] Missing required production environment variable(s): ${missing.join('; ')}. ` +
+      'Set them in your Render/Vercel dashboard Environment Variables, or deploy using the render.yaml Blueprint.',
+    );
+  }
 }
 
 function parseCorsOrigin(raw: string | undefined): string[] | '*' {
