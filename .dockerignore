@@ -24,6 +24,7 @@ logs/
 npm-debug.log*
 
 # Backend-only build doesn't need these in the image
+api/
 frontend/
 tests/
 docs/
@@ -36,3 +37,5 @@ docker-compose.yml
 .dockerignore
 Procfile
 render.yaml
+vercel.json
+netlify.toml

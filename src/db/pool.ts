@@ -4,9 +4,14 @@ import type { Db, QueryResult } from './Db';
 
 /** Create a PostgreSQL connection pool from environment configuration. */
 export function createPool(): Pool {
+  const needsSsl =
+    process.env.DATABASE_SSL !== 'false' &&
+    (process.env.DATABASE_SSL === 'true' || /\.render\.com[:/]/i.test(config.databaseUrl));
+
   return new Pool({
     connectionString: config.databaseUrl,
     max: config.pgPoolMax,
+    ...(needsSsl ? { ssl: { rejectUnauthorized: false } } : {}),
   });
 }
 

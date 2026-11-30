@@ -1,15 +1,14 @@
-import { Pool } from 'pg';
 import { hashPassword } from '../auth/password';
-import { config } from '../config/env';
 import { newId } from '../utils/id';
+import { createPool } from './pool';
 
 /** Seed a default admin account (idempotent). */
 async function seed(): Promise<void> {
-  const pool = new Pool({ connectionString: config.databaseUrl });
+  const pool = createPool();
 
-  const name = process.env.SEED_ADMIN_NAME ?? 'Admin';
-  const email = (process.env.SEED_ADMIN_EMAIL ?? 'admin@example.com').toLowerCase();
-  const password = process.env.SEED_ADMIN_PASSWORD ?? 'Admin@12345';
+  const name = process.env.SEED_ADMIN_NAME || 'Admin';
+  const email = (process.env.SEED_ADMIN_EMAIL || 'admin@example.com').toLowerCase();
+  const password = process.env.SEED_ADMIN_PASSWORD || 'Admin@12345';
 
   try {
     const { rows } = await pool.query(`SELECT id FROM users WHERE email = $1`, [email]);

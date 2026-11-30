@@ -1,14 +1,13 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { Pool } from 'pg';
-import { config } from '../config/env';
+import { createPool } from './pool';
 
 /**
  * Tiny forward-only migration runner. Applies any `migrations/*.sql` not yet
  * recorded in `schema_migrations`, in filename order.
  */
 async function migrate(): Promise<void> {
-  const pool = new Pool({ connectionString: config.databaseUrl });
+  const pool = createPool();
   const migrationsDir = join(process.cwd(), 'migrations');
 
   try {
