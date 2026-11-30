@@ -4,14 +4,16 @@ import type { Db, QueryResult } from './Db';
 
 /** Create a PostgreSQL connection pool from environment configuration. */
 export function createPool(): Pool {
-  const needsSsl =
-    process.env.DATABASE_SSL !== 'false' &&
-    (process.env.DATABASE_SSL === 'true' || /\.render\.com[:/]/i.test(config.databaseUrl));
+  // In production, always use SSL (Render, Neon, Supabase, etc. all require it).
+  // Disable with DATABASE_SSL=false for local Docker or trusted-network databases.
+  const useSsl =
+    process.env.DATABASE_SSL === 'true' ||
+    (config.isProduction && process.env.DATABASE_SSL !== 'false');
 
   return new Pool({
     connectionString: config.databaseUrl,
     max: config.pgPoolMax,
-    ...(needsSsl ? { ssl: { rejectUnauthorized: false } } : {}),
+    ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
   });
 }
 
