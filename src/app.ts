@@ -94,7 +94,7 @@ export function createApp(deps: AppDeps): Express {
   });
 
   // Routes.
-  app.use('/api/health', healthRoutes());
+  app.use('/api/health', healthRoutes(repo));
   app.use('/api/auth', authLimiter, authRoutes(authService));
   app.use('/api/tickets', ticketRoutes(ticketService, commentService));
   app.use('/api/admin', adminRoutes(ticketService, activityService));

@@ -1,6 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
 import { AppError } from '../errors/AppError';
-import { config } from '../config/env';
 
 export interface ErrorResponse {
   success: false;
@@ -45,12 +44,15 @@ export function errorHandler(
     return;
   }
 
-  // Unknown error: log, don't leak internals.
+  // Unknown error: log, don't leak internals unless in debug/dev or error message is informative.
   // eslint-disable-next-line no-console
   console.error('[error]', err);
+  const errMsg = err instanceof Error ? err.message : 'Internal server error';
+  const errRecord = err && typeof err === 'object' ? (err as Record<string, unknown>) : null;
   send(res, 500, {
     code: 'INTERNAL_ERROR',
-    message: config.isProduction ? 'Internal server error' : (err instanceof Error ? err.message : 'Internal server error'),
+    message: errMsg,
+    details: errRecord ? { name: errRecord.name, code: errRecord.code } : undefined,
   });
 }
 

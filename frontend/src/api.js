@@ -8,10 +8,19 @@ export function setToken(token) {
   else localStorage.removeItem(TOKEN_KEY);
 }
 
-const RAW_BASE = (import.meta.env.VITE_API_URL || '/api').trim();
-// Accept `https://api.example.com/api` or `https://api.example.com/api/`,
-// but never produce `/api//auth/...`. The backend still expects the `/api` prefix.
-const BASE = RAW_BASE.length > 1 ? RAW_BASE.replace(/\/+$/, '') : RAW_BASE;
+function resolveApiBase() {
+  let raw = (import.meta.env.VITE_API_URL || '/api').replace(/[\r\n\s]+/g, '').trim();
+  raw = raw.replace(/\/+$/, '');
+  // If user provided a host without `/api`, auto-append `/api`
+  if (raw.startsWith('http://') || raw.startsWith('https://')) {
+    if (!raw.endsWith('/api')) {
+      raw = `${raw}/api`;
+    }
+  }
+  return raw || '/api';
+}
+
+const BASE = resolveApiBase();
 
 async function request(path, { method = 'GET', body, auth = true } = {}) {
   const headers = { 'Content-Type': 'application/json' };
