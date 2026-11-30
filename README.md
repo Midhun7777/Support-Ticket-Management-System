@@ -14,7 +14,23 @@ well-tested **Node.js + Express + TypeScript** backend with **PostgreSQL**, an
 
 ---
 
+### 🌐 Live Deployment & Demo
+
+* **Live Web Application (Frontend):** [https://support-ticket-web-53kj.onrender.com/](https://support-ticket-web-53kj.onrender.com/)
+* **Live REST API (Backend):** [https://support-ticket-api-vzke.onrender.com](https://support-ticket-api-vzke.onrender.com)
+* **API Health Endpoint:** [https://support-ticket-api-vzke.onrender.com/api/health](https://support-ticket-api-vzke.onrender.com/api/health)
+* **📖 Full How-To-Use Guide:** See [`docs/USER_GUIDE.md`](./docs/USER_GUIDE.md)
+
+**Pre-seeded Admin Account:**
+* **Email:** `admin@example.com`
+* **Password:** `Admin@12345`
+
+*(You can also click "Sign up" on the web app to create and test a regular User account).*
+
+---
+
 ## Table of Contents
+- [User & Evaluator Guide](#user--evaluator-guide)
 - [Features](#features)
 - [Tech Stack](#tech-stack)
 - [Architecture](#architecture)
@@ -29,6 +45,13 @@ well-tested **Node.js + Express + TypeScript** backend with **PostgreSQL**, an
 - [Docker](#docker)
 - [Deployment](#deployment)
 - [Submission Checklist](#submission-checklist)
+
+---
+
+## User & Evaluator Guide
+
+For a step-by-step interactive manual covering user workflows, admin dashboards, filtering, comments, notifications, and API testing, please refer to:
+👉 **[`docs/USER_GUIDE.md`](./docs/USER_GUIDE.md)**
 
 ---
 
@@ -377,9 +400,11 @@ for non-Docker hosts. **CI** runs tests + builds + prod audit on every push
       [`Midhun7777/Support-Ticket-Management-System`](https://github.com/Midhun7777/Support-Ticket-Management-System).
 - [x] **Deploy-ready**: `docs/DEPLOYMENT.md`, `render.yaml`, `Procfile`,
       `docker-compose.yml`; migrations + seed run on start.
-- [ ] **Live deployment link**: requires a cloud account + API token (none in
-      this environment). One command once you have one — see Deployment above;
-      then replace this line with your URL. `GET /api/health` should return ok.
+- [x] **Live deployment link**:
+      - **Web App (Frontend)**: [https://support-ticket-web-53kj.onrender.com/](https://support-ticket-web-53kj.onrender.com/)
+      - **API Backend**: [https://support-ticket-api-vzke.onrender.com](https://support-ticket-api-vzke.onrender.com)
+      - **API Health**: [https://support-ticket-api-vzke.onrender.com/api/health](https://support-ticket-api-vzke.onrender.com/api/health)
+- [x] **Comprehensive How-To-Use Guide**: [`docs/USER_GUIDE.md`](./docs/USER_GUIDE.md)
 
 ---
 
