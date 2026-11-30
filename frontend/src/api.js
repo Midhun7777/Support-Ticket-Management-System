@@ -9,9 +9,18 @@ export function setToken(token) {
 }
 
 function resolveApiBase() {
-  let raw = (import.meta.env.VITE_API_URL || '/api').replace(/[\r\n\s]+/g, '').trim();
+  let raw = (import.meta.env.VITE_API_URL || '').replace(/[\r\n\s]+/g, '').trim();
   raw = raw.replace(/\/+$/, '');
-  // If user provided a host without `/api`, auto-append `/api`
+
+  // Detect broken / truncated / missing URL:
+  const isBroken = !raw || raw.endsWith('-') || raw === 'https://' || raw === 'http://' || raw === '/api';
+  if (isBroken) {
+    if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+      return '/api';
+    }
+    return 'https://support-ticket-api-vzke.onrender.com/api';
+  }
+
   if (raw.startsWith('http://') || raw.startsWith('https://')) {
     if (!raw.endsWith('/api')) {
       raw = `${raw}/api`;
